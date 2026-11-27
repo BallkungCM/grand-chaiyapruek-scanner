@@ -375,6 +375,7 @@
 
       try {
         const result = await callWorker('lookup', id);
+        processing = false;
 
         if (result.status === 'FOUND') {
           currentGuest = result.guest;
