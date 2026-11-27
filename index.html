@@ -4,8 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Event QR Scanner | The Grand Chaiyapruek</title>
-
+  <title>Event Check-in | The Grand Chaiyapruek</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 
   <style>
@@ -17,7 +16,6 @@
       background: #111D4F;
       color: #fff;
       font-family: Arial, sans-serif;
-      text-align: center;
     }
 
     .container {
@@ -27,19 +25,66 @@
 
     h2 {
       color: #F2CA66;
+      text-align: center;
       margin-bottom: 6px;
     }
 
     .subtitle {
       color: #E9EAF0;
+      text-align: center;
       margin-bottom: 24px;
+    }
+
+    .panel {
+      background: #202b59;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #59658b;
+      border-radius: 9px;
+      font-size: 18px;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 9px;
+      background: #F2CA66;
+      color: #111D4F;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: #111D4F;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
     }
 
     .camera-box {
       background: #202b59;
-      border-radius: 16px;
+      border-radius: 14px;
       padding: 12px;
-      overflow: hidden;
+      margin-bottom: 16px;
     }
 
     video {
@@ -51,85 +96,194 @@
 
     canvas { display: none; }
 
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 14px;
-      border: 0;
-      border-radius: 10px;
-      background: #F2CA66;
-      color: #111D4F;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
     #status {
-      margin-top: 18px;
       padding: 14px;
       border-radius: 10px;
       background: #202b59;
-      overflow-wrap: anywhere;
+      text-align: center;
       line-height: 1.6;
+      overflow-wrap: anywhere;
+      margin-bottom: 16px;
+    }
+
+    #guestPanel { display: none; }
+
+    .guest-name {
+      color: #F2CA66;
+      font-size: 22px;
+      font-weight: bold;
+      margin: 8px 0 16px;
+    }
+
+    .guest-row {
+      border-bottom: 1px solid #59658b;
+      padding: 10px 0;
+      line-height: 1.5;
+    }
+
+    .guest-row:last-child { border-bottom: 0; }
+
+    .guest-label {
+      color: #c5cbe0;
+      font-size: 13px;
+    }
+
+    .guest-value {
+      font-size: 16px;
+      overflow-wrap: anywhere;
     }
 
     .note {
       color: #E9EAF0;
-      font-size: 13px;
-      margin-top: 20px;
+      text-align: center;
+      font-size: 12px;
+      margin-top: 22px;
     }
+
+    .hidden { display: none !important; }
   </style>
 </head>
 
 <body>
   <div class="container">
-    <h2>EVENT QR SCANNER</h2>
+
+    <h2>EVENT CHECK-IN</h2>
     <div class="subtitle">Together with Love & Thanks</div>
 
-    <div class="camera-box">
+    <!-- Staff PIN -->
+    <div class="panel" id="pinPanel">
+      <label for="staffPin">Staff PIN / รหัสเจ้าหน้าที่</label>
+      <input
+        id="staffPin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="กรอกรหัสเจ้าหน้าที่"
+      >
+      <button id="startBtn">เริ่มใช้งานระบบ</button>
+    </div>
+
+    <!-- Camera -->
+    <div class="camera-box hidden" id="cameraPanel">
       <video id="video" playsinline autoplay muted></video>
     </div>
 
     <canvas id="canvas"></canvas>
 
-    <button id="startBtn">เปิดกล้องเพื่อสแกน QR</button>
-    <button id="stopBtn" disabled>ปิดกล้อง</button>
+    <button id="stopBtn" class="secondary hidden">
+      ปิดกล้อง
+    </button>
 
+    <!-- Status -->
     <div id="status">
-      กรุณากดเปิดกล้องเพื่อเริ่มต้น
+      กรุณากรอกรหัสเจ้าหน้าที่เพื่อเริ่มต้น
+    </div>
+
+    <!-- Guest information -->
+    <div class="panel" id="guestPanel">
+
+      <div class="guest-label">REGISTRATION FOUND</div>
+      <div class="guest-name" id="guestName">-</div>
+
+      <div class="guest-row">
+        <div class="guest-label">Registration ID</div>
+        <div class="guest-value" id="guestId">-</div>
+      </div>
+
+      <div class="guest-row">
+        <div class="guest-label">Organization / องค์กร</div>
+        <div class="guest-value" id="guestOrganization">-</div>
+      </div>
+
+      <div class="guest-row">
+        <div class="guest-label">Position / ตำแหน่ง</div>
+        <div class="guest-value" id="guestPosition">-</div>
+      </div>
+
+      <div class="guest-row">
+        <div class="guest-label">Attendance / สถานะ</div>
+        <div class="guest-value" id="guestAttendance">-</div>
+      </div>
+
+      <button id="checkinBtn">
+        ยืนยันเช็คอิน
+      </button>
+
+      <button id="nextBtn" class="secondary">
+        สแกนรายการถัดไป
+      </button>
+
     </div>
 
     <div class="note">
       The Grand Chaiyapruek Chiang Mai
     </div>
+
   </div>
 
   <script>
-    const video = document.getElementById('video');
-    const canvas = document.getElementById('canvas');
+    // ใส่ Worker URL ของคุณตรงนี้
+    const WORKER_URL = 'https://grand-chaiyapruek-checkin.teesukdee.workers.dev/';
+
+    const $ = id => document.getElementById(id);
+
+    const video = $('video');
+    const canvas = $('canvas');
     const ctx = canvas.getContext('2d', {
       willReadFrequently: true
     });
 
-    const startBtn = document.getElementById('startBtn');
-    const stopBtn = document.getElementById('stopBtn');
-    const statusBox = document.getElementById('status');
-
+    let staffPin = '';
     let stream = null;
     let scanning = false;
     let animationId = null;
-    let lastCode = '';
+    let processing = false;
+    let currentGuest = null;
 
     function showStatus(message) {
-      statusBox.textContent = message;
+      $('status').textContent = message;
     }
 
-    async function startCamera() {
+    async function callWorker(action, id) {
+      const response = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          staffPin: staffPin,
+          action: action,
+          id: id
+        })
+      });
+
+      let result;
+
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('ไม่สามารถอ่านผลตอบกลับจากระบบได้');
+      }
+
+      return result;
+    }
+
+    // เริ่มใช้งาน
+    async function startSystem() {
+      const pin = $('staffPin').value.trim();
+
+      if (!pin) {
+        showStatus('กรุณากรอก Staff PIN');
+        return;
+      }
+
+      if (!WORKER_URL.startsWith('https://')) {
+        showStatus('กรุณาตั้งค่า Cloudflare Worker URL ก่อน');
+        return;
+      }
+
+      staffPin = pin;
+
       try {
         if (!navigator.mediaDevices ||
             !navigator.mediaDevices.getUserMedia) {
@@ -148,22 +302,31 @@
         video.srcObject = stream;
         await video.play();
 
-        scanning = true;
-        lastCode = '';
+        $('pinPanel').classList.add('hidden');
+        $('cameraPanel').classList.remove('hidden');
+        $('stopBtn').classList.remove('hidden');
 
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
+        showStatus('เปิดกล้องสำเร็จ กรุณาสแกน QR Code');
 
-        showStatus('เปิดกล้องสำเร็จ กรุณาหันกล้องไปที่ QR Code');
-        scanFrame();
+        startScanning();
 
       } catch (error) {
         console.error(error);
+        staffPin = '';
+
         showStatus(
-          'เปิดกล้องไม่สำเร็จ: ' +
-          error.name + ' — ' + error.message
+          'ไม่สามารถเริ่มใช้งานได้: ' + error.message
         );
       }
+    }
+
+    // เริ่มอ่าน QR
+    function startScanning() {
+      if (!stream || scanning) return;
+
+      scanning = true;
+      processing = false;
+      scanFrame();
     }
 
     function scanFrame() {
@@ -173,7 +336,9 @@
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(
+          video, 0, 0, canvas.width, canvas.height
+        );
 
         const imageData = ctx.getImageData(
           0, 0, canvas.width, canvas.height
@@ -185,17 +350,151 @@
           imageData.height
         );
 
-        if (code && code.data !== lastCode) {
-          lastCode = code.data;
-          showStatus('อ่าน QR Code สำเร็จ:\n' + code.data);
+        if (code && code.data && !processing) {
+          processing = true;
+          scanning = false;
+
+          if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+          }
+
+          lookupGuest(code.data.trim());
+          return;
         }
       }
 
       animationId = requestAnimationFrame(scanFrame);
     }
 
+    // ค้นหาผู้ลงทะเบียน
+    async function lookupGuest(id) {
+      showStatus('กำลังค้นหาข้อมูลผู้ลงทะเบียน...');
+
+      $('guestPanel').style.display = 'none';
+
+      try {
+        const result = await callWorker('lookup', id);
+
+        if (result.status === 'FOUND') {
+          currentGuest = result.guest;
+          displayGuest(currentGuest);
+
+          if (String(currentGuest.attendance || '')
+              .startsWith('Present')) {
+            $('checkinBtn').disabled = true;
+            showStatus('ผู้เข้าร่วมท่านนี้เช็คอินแล้ว');
+          } else {
+            $('checkinBtn').disabled = false;
+            showStatus('ตรวจสอบข้อมูลให้ถูกต้อง แล้วกดยืนยันเช็คอิน');
+          }
+
+          $('guestPanel').style.display = 'block';
+          return;
+        }
+
+        currentGuest = null;
+
+        if (result.status === 'NOT_FOUND') {
+          showStatus('ไม่พบข้อมูลผู้ลงทะเบียน กรุณาตรวจสอบ QR Code');
+        } else if (result.status === 'UNAUTHORIZED') {
+          showStatus('Staff PIN ไม่ถูกต้อง กรุณาปิดระบบและกรอกรหัสใหม่');
+        } else if (result.status === 'RATE_LIMITED') {
+          showStatus('ใส่รหัสผิดหลายครั้ง กรุณารอสักครู่');
+        } else {
+          showStatus(result.message || 'เกิดข้อผิดพลาดในการค้นหา');
+        }
+
+      } catch (error) {
+        console.error(error);
+        showStatus('เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต');
+      }
+    }
+
+    // แสดงข้อมูลผู้ลงทะเบียน
+    function displayGuest(guest) {
+      $('guestName').textContent = guest.fullName || '-';
+      $('guestId').textContent = guest.id || '-';
+      $('guestOrganization').textContent = guest.organization || '-';
+      $('guestPosition').textContent = guest.position || '-';
+      $('guestAttendance').textContent = guest.attendance || '-';
+    }
+
+    // ยืนยันเช็คอิน
+    async function confirmCheckin() {
+      if (!currentGuest || processing) return;
+
+      processing = true;
+      $('checkinBtn').disabled = true;
+
+      showStatus('กำลังบันทึกการเช็คอิน...');
+
+      try {
+        const result = await callWorker(
+          'checkin',
+          currentGuest.id
+        );
+
+        if (result.status === 'SUCCESS') {
+          if (result.guest) {
+            displayGuest(result.guest);
+          }
+
+          showStatus(
+            'เช็คอินสำเร็จ\n' +
+            (result.message || '')
+          );
+
+          $('guestAttendance').textContent = 'Present';
+
+        } else if (result.status === 'DUPLICATE') {
+          if (result.guest) {
+            displayGuest(result.guest);
+          }
+
+          showStatus(
+            'ผู้เข้าร่วมท่านนี้เช็คอินแล้ว ไม่สามารถบันทึกซ้ำได้'
+          );
+
+          $('guestAttendance').textContent = 'Present';
+
+        } else if (result.status === 'NOT_FOUND') {
+          showStatus('ไม่พบข้อมูลผู้ลงทะเบียน');
+
+        } else if (result.status === 'UNAUTHORIZED') {
+          showStatus('Staff PIN ไม่ถูกต้อง กรุณาเริ่มระบบใหม่');
+
+        } else {
+          showStatus(result.message || 'ไม่สามารถเช็คอินได้');
+        }
+
+      } catch (error) {
+        console.error(error);
+        showStatus('เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่');
+      } finally {
+        processing = false;
+      }
+    }
+
+    // สแกนคนถัดไป
+    function nextGuest() {
+      currentGuest = null;
+      processing = false;
+
+      $('guestPanel').style.display = 'none';
+      $('checkinBtn').disabled = false;
+
+      showStatus('พร้อมสแกน QR Code รายการถัดไป');
+
+      startScanning();
+    }
+
+    // ปิดกล้องและออกจากระบบ
     function stopCamera() {
       scanning = false;
+      processing = false;
+      staffPin = '';
+      currentGuest = null;
 
       if (animationId) {
         cancelAnimationFrame(animationId);
@@ -208,14 +507,20 @@
       }
 
       video.srcObject = null;
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
 
-      showStatus('ปิดกล้องแล้ว');
+      $('cameraPanel').classList.add('hidden');
+      $('stopBtn').classList.add('hidden');
+      $('pinPanel').classList.remove('hidden');
+      $('guestPanel').style.display = 'none';
+      $('staffPin').value = '';
+
+      showStatus('ปิดระบบแล้ว กรุณากรอกรหัสเจ้าหน้าที่เพื่อเริ่มใหม่');
     }
 
-    startBtn.addEventListener('click', startCamera);
-    stopBtn.addEventListener('click', stopCamera);
+    $('startBtn').addEventListener('click', startSystem);
+    $('checkinBtn').addEventListener('click', confirmCheckin);
+    $('nextBtn').addEventListener('click', nextGuest);
+    $('stopBtn').addEventListener('click', stopCamera);
   </script>
 </body>
 </html>
