@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event QR Scanner | The Grand Chaiyapruek</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #111D4F;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: auto;
+    }
+
+    h2 {
+      color: #F2CA66;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #E9EAF0;
+      margin-bottom: 24px;
+    }
+
+    .camera-box {
+      background: #202b59;
+      border-radius: 16px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      background: #000;
+    }
+
+    canvas { display: none; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 10px;
+      background: #F2CA66;
+      color: #111D4F;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #202b59;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+    }
+
+    .note {
+      color: #E9EAF0;
+      font-size: 13px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>EVENT QR SCANNER</h2>
+    <div class="subtitle">Together with Love & Thanks</div>
+
+    <div class="camera-box">
+      <video id="video" playsinline autoplay muted></video>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <button id="startBtn">เปิดกล้องเพื่อสแกน QR</button>
+    <button id="stopBtn" disabled>ปิดกล้อง</button>
+
+    <div id="status">
+      กรุณากดเปิดกล้องเพื่อเริ่มต้น
+    </div>
+
+    <div class="note">
+      The Grand Chaiyapruek Chiang Mai
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', {
+      willReadFrequently: true
+    });
+
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const statusBox = document.getElementById('status');
+
+    let stream = null;
+    let scanning = false;
+    let animationId = null;
+    let lastCode = '';
+
+    function showStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    async function startCamera() {
+      try {
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+          throw new Error('เบราว์เซอร์ไม่รองรับการเปิดกล้อง');
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        scanning = true;
+        lastCode = '';
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+
+        showStatus('เปิดกล้องสำเร็จ กรุณาหันกล้องไปที่ QR Code');
+        scanFrame();
+
+      } catch (error) {
+        console.error(error);
+        showStatus(
+          'เปิดกล้องไม่สำเร็จ: ' +
+          error.name + ' — ' + error.message
+        );
+      }
+    }
+
+    function scanFrame() {
+      if (!scanning) return;
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const imageData = ctx.getImageData(
+          0, 0, canvas.width, canvas.height
+        );
+
+        const code = jsQR(
+          imageData.data,
+          imageData.width,
+          imageData.height
+        );
+
+        if (code && code.data !== lastCode) {
+          lastCode = code.data;
+          showStatus('อ่าน QR Code สำเร็จ:\n' + code.data);
+        }
+      }
+
+      animationId = requestAnimationFrame(scanFrame);
+    }
+
+    function stopCamera() {
+      scanning = false;
+
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+
+      video.srcObject = null;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+
+      showStatus('ปิดกล้องแล้ว');
+    }
+
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+  </script>
+</body>
+</html>
